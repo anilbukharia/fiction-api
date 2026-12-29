@@ -28,13 +28,25 @@ async def process_media(request: Request):
     ydl_opts = {
         "quiet": True,
         "no_warnings": True,
+        "nocheckcertificate": True,
+        "geo_bypass": True,
         "format": "bestaudio/best" if is_audio else "best[ext=mp4]/best",
+        "extractor_args": {
+            "youtube": {
+                "player_client": ["android", "tv_embedded", "ios", "web"]
+            }
+        },
+        "http_headers": {
+            "User-Agent": "Mozilla/5.0 (Linux; Android 13; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36"
+        }
     }
 
     try:
         with yt_dlp.YoutubeDL(ydl_opts) as ydl:
             info = ydl.extract_info(url, download=False)
             direct_url = info.get("url")
+            if not direct_url and "entries" in info:
+                direct_url = info["entries"][0].get("url")
             title = info.get("title", "fiction-media")
             return {
                 "status": "redirect",
@@ -43,4 +55,3 @@ async def process_media(request: Request):
             }
     except Exception as e:
         return {"status": "error", "text": str(e)}
-      
